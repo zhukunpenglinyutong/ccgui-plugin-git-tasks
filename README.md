@@ -12,6 +12,10 @@
   按 PR 编号直连 GitHub 读取真实状态（合并 / 关闭立即生效）
 - 侧栏 worktree 行显示 PR 状态徽标（通过宿主通用扩展点 `ui:worktree-badge`）
 - 自动化（默认关闭，设置 › 自动化）：为「待审查」PR 自动建 worktree；飞书每小时汇总
+- 让 Bot 替你点「手动标记」：开着 CC GUI 的「设置 › MCP 服务」时，连上的应用（如 Nengyong Bot）
+  能调用 `github-tasks__mark_pr`，参数是仓库、PR 号和动作（`changes` 看过了 · 需要修复、`approve` 看过了 · 没问题、
+  `undo` 撤销上一次标记、`ignore` / `unignore` 忽略 / 取消忽略）。效果和你自己点一样：只存本地、不写 GitHub、能撤销，
+  流转记录里记为「MCP 调用 · 本地」；已结束的 PR 同样不能标记
 
 只调用本机 `gh` CLI 的只读子命令。不调用 AI、不自动评论 / 批准 / 合并、不写 GitHub。
 唯一的出网是你手动开启的飞书汇总（只发往 `open.feishu.cn`）。
@@ -87,8 +91,8 @@ npm install
 npm run build          # src/ → main.js（单文件 ESM）
 ```
 
-客户端「设置 › 插件 › 从本地目录安装」选择本目录。宿主需要 SDK ≥ 0.3.22（本插件用
-`ui:worktree-badge` 与 `registerSidebarNav.badge`）。开发时改完 `src/` 重新 `npm run build`
+客户端「设置 › 插件 › 从本地目录安装」选择本目录。宿主需要 CC GUI ≥ 1.2.8、SDK ≥ 0.3.28（本插件用
+`ui:worktree-badge`、`registerSidebarNav.badge` 与 `mcp:tool`）。开发时改完 `src/` 重新 `npm run build`
 并重新安装即可热重载。
 
 原生窗口打开插件时，同名的旧插件 `git-tasks` 不应同时启用（两者入口都叫「Git 任务管理」）。
@@ -120,6 +124,7 @@ SDK 0.3.22 的版本，`minAppVersion` 填那个版本号。
 | `ui:settings-section` | 同一份设置在「客户端设置 › 插件」里 |
 | `ui:command` | 命令面板：打开面板 / 立即同步 |
 | `ui:worktree-badge` | 把 PR 状态推到 worktree 行；只推文字、颜色、纯文本 tooltip |
+| `mcp:tool` | 向 CC GUI 的 MCP 服务开放 `mark_pr`，让连上的应用替你打本地标记；只在你打开 MCP 服务后可被调用，参数逐项校验 |
 | `storage` | 保存设置、每个仓库的归一化快照、本地标记 / 绑定 / 排序 / 忽略 |
 | `host:workspace` | 读取工作区与 worktree 子行（解析仓库、对应 PR）；徽标 `list/onChange` 也要求它 |
 | `host:worktree` | 「从 PR 新建 worktree」走宿主同一条创建管线；删除也走宿主管线 |

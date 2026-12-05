@@ -254,6 +254,8 @@ test("evText：toDraft / forcePush / 本地按钮标记 / 他人合并", () => {
   );
   assert.equal(mark.note, "本地");
   assert.equal(mark.muted, false);
+  const viaMcp = evText(pr, { type: "mark", verdict: "changes", via: "mcp", at: NOW }, pr.events, rules(), zh);
+  assert.equal(viaMcp.note, "MCP 调用 · 本地");
   const merged = evText(pr, { type: "merged", by: "bob", at: NOW }, pr.events, rules(), zh);
   assert.match(merged.text, /bob 合并了 PR/);
   const unknown = evText(pr, { type: "strange", at: NOW }, pr.events, rules(), zh);

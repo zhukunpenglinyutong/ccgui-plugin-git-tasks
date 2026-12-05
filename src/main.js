@@ -10,6 +10,7 @@ import { createStore } from "./store.js";
 import { createSync, createScheduler, fetchViewerLogin } from "./sync.js";
 import { createWorkspaceIndex, ownersOf } from "./workspaces.js";
 import { counts } from "./domain/stats.js";
+import { MARK_PR_TOOL, markPr } from "./mcp.js";
 import { trackedRows } from "./rows.js";
 import { bindReact, React } from "./ui/react.js";
 import { h, useStore } from "./ui/common.js";
@@ -162,6 +163,7 @@ function registerSurfaces(ctx, { t, store, index, sync, auto, digest, Panel }) {
       sync.run();
     },
   });
+  ctx.mcp.registerTool({ ...MARK_PR_TOOL, run: (args) => markPr(store, args) });
   ctx.ui.registerSettingsSection({
     key: "settings",
     label: () => t("Git 任务管理", "Git Tasks"),

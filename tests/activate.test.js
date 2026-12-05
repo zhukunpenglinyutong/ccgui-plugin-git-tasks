@@ -92,6 +92,12 @@ function makeCtx() {
       create: async () => ({ worktreePath: "/x" }),
       remove: async () => ({ orphanDirectory: false, branchKeptReason: null }),
     },
+    mcp: {
+      registerTool: (def) => {
+        registrations.mcpTools = [...(registrations.mcpTools || []), def];
+        return () => {};
+      },
+    },
     ui: {
       registerCenterTab: (def) => {
         registrations.centerTab = def;
@@ -136,6 +142,7 @@ test("activate：注册 UI、同步数据、推徽标、清理", async () => {
   assert.equal(registrations.centerTab.title(), "Git 任务管理");
   assert.equal(registrations.sidebarNav.label(), "Git 任务管理");
   assert.equal(registrations.commands.length, 2);
+  assert.deepEqual(registrations.mcpTools.map((tool) => tool.key), ["mark_pr"]);
   assert.equal(registrations.settings.label(), "Git 任务管理");
 
   for (let i = 0; i < 100; i += 1) {

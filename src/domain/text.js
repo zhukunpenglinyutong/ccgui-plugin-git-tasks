@@ -121,7 +121,9 @@ function markText(t, e, evs, rules) {
       ? t("作者之后有新动作，已失效", "expired after the author's next update")
       : e.via === "drag"
         ? t("看板拖拽 · 本地", "board drag · local")
-        : t("本地", "local"),
+        : e.via === "mcp"
+          ? t("MCP 调用 · 本地", "via MCP · local")
+          : t("本地", "local"),
     muted: expired,
   };
 }
