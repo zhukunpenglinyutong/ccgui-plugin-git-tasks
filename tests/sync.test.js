@@ -339,7 +339,7 @@ test("fetchRepo：open 列表消失的 PR 按编号核对，合并状态不等 3
 
 test("createSync.refreshPr：单 PR 重读后写回快照并触发刷新", async () => {
   const slug = "zhukunpenglinyutong/desktop-cc-gui";
-  const store = createStore({ load: async () => null, save: async () => {}, debounceMs: 0 });
+  const store = createStore({ load: async () => null, save: async () => {}, debounceMs: 0, now: () => NOW });
   await store.init();
   const first = await fetchRepo(slug, {
     exec: fakeExec(),

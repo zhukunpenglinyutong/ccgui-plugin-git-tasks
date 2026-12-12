@@ -10,7 +10,7 @@ const pr = (n, extra = {}) =>
   makePr({ number: n, repo: "desktop", owner: "acme", updatedAt: NOW - n * 1000, ...extra });
 
 async function harness({ prs, enabled = true, login = "me", max = 10, failures = {} } = {}) {
-  const store = createStore({ load: async () => null, save: async () => {}, debounceMs: 0 });
+  const store = createStore({ load: async () => null, save: async () => {}, debounceMs: 0, now: () => NOW });
   await store.init();
   store.setRepos([{ slug: SLUG, enabled: true, available: true }]);
   store.setSnapshot(SLUG, { syncedAt: NOW, prs, daily: {} });
