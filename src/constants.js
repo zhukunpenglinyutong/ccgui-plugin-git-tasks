@@ -11,6 +11,7 @@ export const STATUS_ORDER = [
   "reviewing",
   "changes_requested",
   "needs_rereview",
+  "human_review",
   "approved",
   "draft",
   "merged",
@@ -24,6 +25,7 @@ export const DEFAULT_DEFS = {
   reviewing: { label: "审查中", tone: "cyan", owner: "me", badge: true },
   changes_requested: { label: "待修复", tone: "yellow", owner: "author", badge: true },
   needs_rereview: { label: "待复审", tone: "rose", owner: "me", badge: true },
+  human_review: { label: "人工审核", tone: "cyan", owner: "me", badge: true },
   approved: { label: "已通过", tone: "green", owner: "merge", badge: true },
   draft: { label: "草稿", tone: "neutral", owner: "author", badge: false },
   merged: { label: "已合并", tone: "purple", owner: "done", badge: true },
@@ -79,6 +81,7 @@ export const COLUMNS = [
   },
   { key: "fix", main: "changes_requested", statuses: ["changes_requested"], desc: "你提了问题，等作者改" },
   { key: "rereview", main: "needs_rereview", statuses: ["needs_rereview"], desc: "作者改完了，等你再看" },
+  { key: "human", main: "human_review", statuses: ["human_review"], desc: "AI 审完了，等你拍板" },
   { key: "approved", main: "approved", statuses: ["approved"], desc: "你已通过，等合并" },
   { key: "ended", main: null, statuses: ["merged", "closed", "done"], desc: "已合并 / 已关闭 / 你标记完成" },
 ];
@@ -89,11 +92,13 @@ export const MARK_TEXT = {
   reset: "撤回结论，重新审查",
   fixed: "作者已修复（你确认）",
   done: "标记完成",
+  human: "交给人工审核",
 };
 
 /** 拖到某列时记下的本地标记。 */
 export const DROP_MARK = {
   review: "reset",
+  human: "human",
   fix: "changes",
   rereview: "fixed",
   approved: "approve",

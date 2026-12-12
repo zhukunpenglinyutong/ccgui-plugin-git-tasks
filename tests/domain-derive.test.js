@@ -324,3 +324,58 @@ test("基准：14 天前的 PR 仍能正常推算", () => {
   assert.equal(d.key, "needs_review");
   assert.ok(NOW - d.since === 14 * DAY_MS);
 });
+
+test("交给人工审核：待审查 → 人工审核，起点是标记时间", () => {
+  const pr = makePr({ marks: [{ verdict: "human", via: "mcp", at: NOW - DAY }] });
+  const d = derive(pr, rules());
+  assert.equal(d.key, "human_review");
+  assert.equal(d.since, NOW - DAY);
+  assert.equal(d.human.via, "mcp");
+});
+
+test("交给人工审核：作者改完的待复审 → 人工审核", () => {
+  const pr = makePr({
+    commits: [
+      { sha: "c1", at: NOW - 6 * DAY },
+      { sha: "c2", at: NOW - 2 * DAY },
+    ],
+    reviews: [{ state: "CHANGES_REQUESTED", at: NOW - 4 * DAY, sha: "c1" }],
+    marks: [{ verdict: "human", at: NOW - DAY }],
+  });
+  assert.equal(derive(pr, rules()).key, "human_review");
+});
+
+test("人工审核：之后提交结论 / 撤回 / 确认已修复 → 离开人工审核", () => {
+  const human = { verdict: "human", at: NOW - 2 * DAY };
+  const approved = makePr({ marks: [human], reviews: [{ state: "APPROVED", at: NOW - DAY, sha: "c0" }] });
+  assert.equal(derive(approved, rules()).key, "approved");
+  const changes = makePr({ marks: [human, { verdict: "changes", at: NOW - DAY }] });
+  assert.equal(derive(changes, rules()).key, "changes_requested");
+  const reset = makePr({ marks: [human, { verdict: "reset", at: NOW - DAY }] });
+  assert.equal(derive(reset, rules()).key, "needs_review");
+  const fixed = makePr({
+    reviews: [{ state: "CHANGES_REQUESTED", at: NOW - 3 * DAY, sha: "c0" }],
+    marks: [human, { verdict: "fixed", at: NOW - DAY }],
+  });
+  assert.equal(derive(fixed, rules()).key, "needs_rereview");
+});
+
+test("人工审核：之后有新代码说明 AI 审的是旧代码 → 回到原状态；只合并主干不算", () => {
+  const stale = makePr({
+    commits: [
+      { sha: "c1", at: NOW - 6 * DAY },
+      { sha: "c2", at: NOW - DAY },
+    ],
+    marks: [{ verdict: "human", at: NOW - 2 * DAY, sha: "c1" }],
+  });
+  assert.equal(derive(stale, rules()).key, "needs_review");
+  const mergeBase = makePr({
+    commits: [
+      { sha: "c1", at: NOW - 6 * DAY },
+      { sha: "m1", at: NOW - DAY, merge: true },
+    ],
+    marks: [{ verdict: "human", at: NOW - 2 * DAY, sha: "c1" }],
+  });
+  assert.equal(derive(mergeBase, rules()).key, "human_review");
+  assert.equal(derive(mergeBase, rules({ ignoreMergeBase: false })).key, "needs_review");
+});

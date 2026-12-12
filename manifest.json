@@ -1,7 +1,7 @@
 {
   "id": "github-tasks",
   "name": "CCGUI · Git 任务管理",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "sdkVersion": ">=0.3.28",
   "minAppVersion": "1.2.8",
   "tier": "js",

@@ -215,6 +215,16 @@ function approveFact(pr, rules, last, base) {
   return { ...base, last, ignoredMB, newCode: update.newCode, key: "approved", since: last.at };
 }
 
+/** 最后一个结论类动作（结论 / 撤回 / 确认修复 / 交给人工）是「交给人工审核」且之后没有新代码。
+ *  有新代码说明 AI 审的是旧版本，回到原状态。 */
+function humanMark(pr, rules) {
+  const events = pr.events || [];
+  const index = lastIndex(events, (e) => (e.type === "mark" ? e.verdict !== "done" : !!verdictOf(e, rules)));
+  const e = events[index];
+  if (!e || e.type !== "mark" || e.verdict !== "human") return null;
+  return newCodeSince(pr, { sha: e.sha ?? null, index, at: e.at }, rules) ? null : e;
+}
+
 /** 推算一个 PR 的当前状态。 */
 export function derive(pr, rules) {
   const events = pr.events || [];
@@ -231,6 +241,12 @@ export function derive(pr, rules) {
   const draft = draftFact(pr, events);
   if (draft) return { ...base, key: draft.key, since: draft.since };
 
+  const d = reviewFact(pr, rules, events, base);
+  const human = humanMark(pr, rules);
+  return human ? { ...d, key: "human_review", since: human.at, human } : d;
+}
+
+function reviewFact(pr, rules, events, base) {
   const { last, reviews, uncounted, reopened } = scanVerdicts(pr, rules);
   const facts = { ...base, reviews, uncounted };
   if (!last) {

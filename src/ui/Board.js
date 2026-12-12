@@ -1,4 +1,4 @@
-/** 看板：五列 + 跨列拖拽（本地标记）+ 列内排序 + 5 秒撤销。 */
+/** 看板：六列 + 跨列拖拽（本地标记）+ 列内排序 + 5 秒撤销。 */
 
 import { React } from "./react.js";
 import { Avatar, Chip, Icon, RepoDot, Tag, cx, h, toneColor } from "./common.js";
@@ -15,10 +15,12 @@ const MARK_EN = {
   reset: "withdraw verdict",
   fixed: "author fixed it",
   done: "mark done",
+  human: "hand to human review",
 };
 
 const COLUMN_DESC = {
   review: ["没审过 / 审查中 / 你撤回了结论", "Not reviewed / reviewing / verdict withdrawn"],
+  human: ["AI 审完了，等你拍板", "AI reviewed; your call"],
   fix: ["你提了问题，等作者改", "You raised issues; waiting on the author"],
   rereview: ["作者改完了，等你再看", "Author updated; waiting on you"],
   approved: ["你已通过，等合并", "You approved; waiting for merge"],

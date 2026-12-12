@@ -9,6 +9,7 @@ var STATUS_ORDER = [
   "reviewing",
   "changes_requested",
   "needs_rereview",
+  "human_review",
   "approved",
   "draft",
   "merged",
@@ -20,6 +21,7 @@ var DEFAULT_DEFS = {
   reviewing: { label: "\u5BA1\u67E5\u4E2D", tone: "cyan", owner: "me", badge: true },
   changes_requested: { label: "\u5F85\u4FEE\u590D", tone: "yellow", owner: "author", badge: true },
   needs_rereview: { label: "\u5F85\u590D\u5BA1", tone: "rose", owner: "me", badge: true },
+  human_review: { label: "\u4EBA\u5DE5\u5BA1\u6838", tone: "cyan", owner: "me", badge: true },
   approved: { label: "\u5DF2\u901A\u8FC7", tone: "green", owner: "merge", badge: true },
   draft: { label: "\u8349\u7A3F", tone: "neutral", owner: "author", badge: false },
   merged: { label: "\u5DF2\u5408\u5E76", tone: "purple", owner: "done", badge: true },
@@ -61,6 +63,7 @@ var COLUMNS = [
   },
   { key: "fix", main: "changes_requested", statuses: ["changes_requested"], desc: "\u4F60\u63D0\u4E86\u95EE\u9898\uFF0C\u7B49\u4F5C\u8005\u6539" },
   { key: "rereview", main: "needs_rereview", statuses: ["needs_rereview"], desc: "\u4F5C\u8005\u6539\u5B8C\u4E86\uFF0C\u7B49\u4F60\u518D\u770B" },
+  { key: "human", main: "human_review", statuses: ["human_review"], desc: "AI \u5BA1\u5B8C\u4E86\uFF0C\u7B49\u4F60\u62CD\u677F" },
   { key: "approved", main: "approved", statuses: ["approved"], desc: "\u4F60\u5DF2\u901A\u8FC7\uFF0C\u7B49\u5408\u5E76" },
   { key: "ended", main: null, statuses: ["merged", "closed", "done"], desc: "\u5DF2\u5408\u5E76 / \u5DF2\u5173\u95ED / \u4F60\u6807\u8BB0\u5B8C\u6210" }
 ];
@@ -69,10 +72,12 @@ var MARK_TEXT = {
   approve: "\u770B\u8FC7\u4E86 \xB7 \u6CA1\u95EE\u9898",
   reset: "\u64A4\u56DE\u7ED3\u8BBA\uFF0C\u91CD\u65B0\u5BA1\u67E5",
   fixed: "\u4F5C\u8005\u5DF2\u4FEE\u590D\uFF08\u4F60\u786E\u8BA4\uFF09",
-  done: "\u6807\u8BB0\u5B8C\u6210"
+  done: "\u6807\u8BB0\u5B8C\u6210",
+  human: "\u4EA4\u7ED9\u4EBA\u5DE5\u5BA1\u6838"
 };
 var DROP_MARK = {
   review: "reset",
+  human: "human",
   fix: "changes",
   rereview: "fixed",
   approved: "approve",
@@ -499,6 +504,13 @@ function approveFact(pr, rules, last, base) {
   }
   return { ...base, last, ignoredMB, newCode: update.newCode, key: "approved", since: last.at };
 }
+function humanMark(pr, rules) {
+  const events = pr.events || [];
+  const index = lastIndex(events, (e2) => e2.type === "mark" ? e2.verdict !== "done" : !!verdictOf(e2, rules));
+  const e = events[index];
+  if (!e || e.type !== "mark" || e.verdict !== "human") return null;
+  return newCodeSince(pr, { sha: e.sha ?? null, index, at: e.at }, rules) ? null : e;
+}
 function derive(pr, rules) {
   const events = pr.events || [];
   const base = baseFacts(pr);
@@ -511,6 +523,11 @@ function derive(pr, rules) {
   }
   const draft = draftFact(pr, events);
   if (draft) return { ...base, key: draft.key, since: draft.since };
+  const d = reviewFact(pr, rules, events, base);
+  const human = humanMark(pr, rules);
+  return human ? { ...d, key: "human_review", since: human.at, human } : d;
+}
+function reviewFact(pr, rules, events, base) {
   const { last, reviews, uncounted, reopened } = scanVerdicts(pr, rules);
   const facts = { ...base, reviews, uncounted };
   if (!last) {
@@ -1069,6 +1086,7 @@ var DEFAULT_DEFS_EN = {
   reviewing: { label: "Rev", tone: "cyan", owner: "me", badge: true },
   changes_requested: { label: "Chg", tone: "yellow", owner: "author", badge: true },
   needs_rereview: { label: "Re", tone: "rose", owner: "me", badge: true },
+  human_review: { label: "Sign", tone: "cyan", owner: "me", badge: true },
   approved: { label: "OK", tone: "green", owner: "merge", badge: true },
   draft: { label: "Draft", tone: "neutral", owner: "author", badge: false },
   merged: { label: "Merge", tone: "purple", owner: "done", badge: true },
@@ -1568,7 +1586,8 @@ var MARK_EN = {
   approve: "Reviewed \xB7 looks good",
   reset: "Withdrew the previous verdict",
   fixed: "Author fixed it (confirmed)",
-  done: "Marked done"
+  done: "Marked done",
+  human: "Handed to human review"
 };
 var prUrl = (pr) => `https://github.com/${pr.owner}/${pr.repo}/pull/${pr.number}`;
 function compareUrl(pr, from, to) {
@@ -1754,6 +1773,8 @@ function shortWhy(pr, d, rules, now, t = zhOnly) {
       return t("\u5DF2\u521B\u5EFA worktree\uFF0C\u7B49\u4F60\u63D0\u4EA4\u5BA1\u67E5\u7ED3\u8BBA", "worktree ready \u2014 submit your review verdict");
     case "needs_rereview":
       return updatesWord(pr, d.updates, false, now, t);
+    case "human_review":
+      return t(`${rel(d.since, now, t)}\u5BA1\u5B8C\uFF0C\u7B49\u4F60\u62CD\u677F`, `reviewed ${rel(d.since, now, t)}, your call`);
     case "changes_requested": {
       const e = d.last.e;
       const what = e.type === "mark" ? t("\u6807\u8BB0\u9700\u8981\u4FEE\u590D", "marked changes needed") : e.state === "COMMENTED" ? t("\u7559\u4E86 Comment", "left a comment review") : t("\u8981\u6C42\u4FEE\u6539", "requested changes");
@@ -1830,6 +1851,20 @@ function rereviewStep(pr, d, now, t) {
     compare
   };
 }
+function humanStep(pr, d, now, t) {
+  const who = d.human.via === "mcp" ? t("AI\uFF08MCP \u8C03\u7528\uFF09", "AI (via MCP)") : t("\u4F60", "You");
+  const why = t(
+    `${who} ${fmtAbs(d.since, now, t)} \u5BA1\u5B8C${shaZh(d.human.sha)}\uFF0C\u4EA4\u7ED9\u4F60\u62CD\u677F\uFF1A\u5728 GitHub \u63D0\u4EA4\u5BA1\u67E5\uFF0C\u6216\u5728\u770B\u677F\u4E0A\u62D6\u5230\u300C\u5F85\u4FEE\u590D\u300D/\u300C\u5DF2\u901A\u8FC7\u300D\u3002\u4E4B\u540E\u6709\u65B0\u4EE3\u7801\u4F1A\u56DE\u5230\u539F\u72B6\u6001\u3002`,
+    `${who} reviewed${shaEn(d.human.sha)} at ${fmtAbs(d.since, now, t)} and handed it to you: submit a review on GitHub, or drag it to Changes / Approved. New commits move it back.`
+  );
+  return {
+    owner: "me",
+    head: t("\u8F6E\u5230\u4F60", "Your turn"),
+    title: t(`\u51B3\u5B9A ${pr.author} \u7684 PR`, `Decide on ${pr.author}'s PR`),
+    why,
+    plain: why
+  };
+}
 function changesStep(pr, d, rules, now, t) {
   const silent = now - d.since > rules.silentDays * DAY;
   const why = t(
@@ -1898,6 +1933,8 @@ function nextStep(pr, d, rules, now, t = zhOnly) {
       return reviewingStep(pr, d, now, t);
     case "needs_rereview":
       return rereviewStep(pr, d, now, t);
+    case "human_review":
+      return humanStep(pr, d, now, t);
     case "changes_requested":
       return changesStep(pr, d, rules, now, t);
     case "approved":
@@ -3652,12 +3689,12 @@ function createWorkspaceIndex({ ctx, exec, store, onUpdate, now = Date.now, slee
 }
 
 // src/mcp.js
-var ACTIONS = ["changes", "approve", "undo", "ignore", "unignore"];
+var ACTIONS = ["changes", "approve", "human", "undo", "ignore", "unignore"];
 var FINISHED = /* @__PURE__ */ new Set(["merged", "closed", "done"]);
 var REPO = /^[\w.-]+\/[\w.-]+$/;
 var MARK_PR_TOOL = {
   key: "mark_pr",
-  description: "Mark a pull request on the user's CC GUI Git Tasks board, the same as the user clicking the manual mark buttons in the PR's detail drawer. changes = reviewed, changes needed (moves it to Changes requested); approve = reviewed, looks good (moves it to Approved); undo = remove the last mark; ignore / unignore = hide the PR from the board and counts, or bring it back. Marks stay on this computer and are not written to GitHub; the user can undo them. Returns the PR's status afterwards.",
+  description: "Mark a pull request on the user's CC GUI Git Tasks board, the same as the user clicking the manual mark buttons in the PR's detail drawer. changes = reviewed, changes needed (moves it to Changes requested); approve = reviewed, looks good (moves it to Approved); human = you finished reviewing and the user should make the final call (moves it to Human review until the user gives a verdict; new commits move it back); undo = remove the last mark; ignore / unignore = hide the PR from the board and counts, or bring it back. Marks stay on this computer and are not written to GitHub; the user can undo them. Returns the PR's status afterwards.",
   inputSchema: {
     type: "object",
     properties: {
@@ -3688,7 +3725,8 @@ function apply(store, pr, action, now) {
   const rules = store.getSnapshot().cfg.rules;
   switch (action) {
     case "changes":
-    case "approve": {
+    case "approve":
+    case "human": {
       const status = derive(pr, rules).key;
       if (FINISHED.has(status)) {
         throw new Error(`${pr.key} is ${status}; finished pull requests can't be marked until the user drags them back on the board`);
@@ -4099,10 +4137,12 @@ var MARK_EN2 = {
   approve: "looks good",
   reset: "withdraw verdict",
   fixed: "author fixed it",
-  done: "mark done"
+  done: "mark done",
+  human: "hand to human review"
 };
 var COLUMN_DESC = {
   review: ["\u6CA1\u5BA1\u8FC7 / \u5BA1\u67E5\u4E2D / \u4F60\u64A4\u56DE\u4E86\u7ED3\u8BBA", "Not reviewed / reviewing / verdict withdrawn"],
+  human: ["AI \u5BA1\u5B8C\u4E86\uFF0C\u7B49\u4F60\u62CD\u677F", "AI reviewed; your call"],
   fix: ["\u4F60\u63D0\u4E86\u95EE\u9898\uFF0C\u7B49\u4F5C\u8005\u6539", "You raised issues; waiting on the author"],
   rereview: ["\u4F5C\u8005\u6539\u5B8C\u4E86\uFF0C\u7B49\u4F60\u518D\u770B", "Author updated; waiting on you"],
   approved: ["\u4F60\u5DF2\u901A\u8FC7\uFF0C\u7B49\u5408\u5E76", "You approved; waiting for merge"],
@@ -5491,8 +5531,8 @@ function RulesSection({ t, store, rules, counts: counts2 }) {
       t("\u6309\u5F53\u524D\u89C4\u5219\uFF1A", "Now: "),
       h("b", null, t(`\u7B49\u6211\u5904\u7406 ${counts2.mine}`, `yours ${counts2.mine}`)),
       t(
-        `\uFF08\u5F85\u5BA1\u67E5 ${counts2.needs_review} \xB7 \u5BA1\u67E5\u4E2D ${counts2.reviewing} \xB7 \u5F85\u590D\u5BA1 ${counts2.needs_rereview}\uFF09`,
-        ` (new ${counts2.needs_review} \xB7 reviewing ${counts2.reviewing} \xB7 recheck ${counts2.needs_rereview})`
+        `\uFF08\u5F85\u5BA1\u67E5 ${counts2.needs_review} \xB7 \u5BA1\u67E5\u4E2D ${counts2.reviewing} \xB7 \u5F85\u590D\u5BA1 ${counts2.needs_rereview} \xB7 \u4EBA\u5DE5\u5BA1\u6838 ${counts2.human_review}\uFF09`,
+        ` (new ${counts2.needs_review} \xB7 reviewing ${counts2.reviewing} \xB7 recheck ${counts2.needs_rereview} \xB7 human ${counts2.human_review})`
       ),
       " \xB7 ",
       t(`\u7B49\u4F5C\u8005 ${counts2.author}`, `author ${counts2.author}`),
@@ -5598,7 +5638,7 @@ function BoardSection({ t, store, rules, state, toast }) {
         className: "ght-btn",
         disabled: !hasOrder,
         onClick: () => {
-          ["review", "fix", "rereview", "approved", "ended"].forEach((k) => store.setOrder(k, []));
+          COLUMNS.forEach((c) => store.setOrder(c.key, []));
           toast(t("\u5DF2\u6E05\u7A7A\u624B\u52A8\u6392\u5E8F", "Manual order cleared"));
         }
       }, t("\u6E05\u7A7A", "Clear"))
@@ -6847,8 +6887,8 @@ function Kpis({ t, c, flow, chart, defs, filter, setFilter }) {
         "span",
         null,
         t(
-          `\u5F85\u5BA1\u67E5 ${c.needs_review} \xB7 \u5BA1\u67E5\u4E2D ${c.reviewing} \xB7 \u5F85\u590D\u5BA1 ${c.needs_rereview}`,
-          `New ${c.needs_review} \xB7 Reviewing ${c.reviewing} \xB7 Recheck ${c.needs_rereview}`
+          `\u5F85\u5BA1\u67E5 ${c.needs_review} \xB7 \u5BA1\u67E5\u4E2D ${c.reviewing} \xB7 \u5F85\u590D\u5BA1 ${c.needs_rereview} \xB7 \u4EBA\u5DE5\u5BA1\u6838 ${c.human_review}`,
+          `New ${c.needs_review} \xB7 Reviewing ${c.reviewing} \xB7 Recheck ${c.needs_rereview} \xB7 Human ${c.human_review}`
         ),
         c.overdue ? h("b", null, t(` \xB7 \u8D85\u65F6 ${c.overdue}`, ` \xB7 ${c.overdue} overdue`)) : null
       ),

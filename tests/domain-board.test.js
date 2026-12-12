@@ -183,3 +183,14 @@ test("orderAfterDrop：保持其余顺序，插到落点", async () => {
   assert.deepEqual(orderAfterDrop(rows, "d", 99), ["a", "b", "c", "d"]);
   assert.deepEqual(orderAfterDrop(rows, "x", 1), ["a", "x", "b", "c", "d"]);
 });
+
+test("人工审核列：拖进来记「交给人工审核」，拖出去按目标列记结论", () => {
+  assert.equal(colOf("human_review"), "human");
+  const pr = makePr();
+  const into = applyDrop(pr, rules(), "human", ["k"], NOW);
+  assert.equal(into.mark, "human");
+  assert.equal(into.afterKey, "human_review");
+  const waiting = { ...pr, events: into.events };
+  assert.equal(applyDrop(waiting, rules(), "approved", ["k"], NOW).afterKey, "approved");
+  assert.equal(applyDrop(waiting, rules(), "fix", ["k"], NOW).afterKey, "changes_requested");
+});

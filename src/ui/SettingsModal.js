@@ -3,7 +3,7 @@
 
 import { React } from "./react.js";
 import { Icon, cx, h } from "./common.js";
-import { DEFAULT_DEFS, STATUS_ORDER, TONES } from "../constants.js";
+import { COLUMNS, DEFAULT_DEFS, STATUS_ORDER, TONES } from "../constants.js";
 import { ownerLabel } from "../i18n.js";
 import { AutomationSection } from "./AutomationSection.js";
 import { Row, Section, Seg, Switch } from "./settingsKit.js";
@@ -193,8 +193,8 @@ function RulesSection({ t, store, rules, counts }) {
       t("按当前规则：", "Now: "),
       h("b", null, t(`等我处理 ${counts.mine}`, `yours ${counts.mine}`)),
       t(
-        `（待审查 ${counts.needs_review} · 审查中 ${counts.reviewing} · 待复审 ${counts.needs_rereview}）`,
-        ` (new ${counts.needs_review} · reviewing ${counts.reviewing} · recheck ${counts.needs_rereview})`,
+        `（待审查 ${counts.needs_review} · 审查中 ${counts.reviewing} · 待复审 ${counts.needs_rereview} · 人工审核 ${counts.human_review}）`,
+        ` (new ${counts.needs_review} · reviewing ${counts.reviewing} · recheck ${counts.needs_rereview} · human ${counts.human_review})`,
       ),
       " · ",
       t(`等作者 ${counts.author}`, `author ${counts.author}`),
@@ -288,7 +288,7 @@ function BoardSection({ t, store, rules, state, toast }) {
         className: "ght-btn",
         disabled: !hasOrder,
         onClick: () => {
-          ["review", "fix", "rereview", "approved", "ended"].forEach((k) => store.setOrder(k, []));
+          COLUMNS.forEach((c) => store.setOrder(c.key, []));
           toast(t("已清空手动排序", "Manual order cleared"));
         },
       }, t("清空", "Clear")),

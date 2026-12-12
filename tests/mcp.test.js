@@ -80,3 +80,16 @@ test("mark_pr：参数不对或 PR 不在看板上时报清楚原因", async () 
     /not on the Git Tasks board/,
   );
 });
+
+test("mark_pr：AI 审完交给人工 → 人工审核；已结束的 PR 不能交", async () => {
+  const store = await boardWith(makePr({ number: 7 }));
+  const result = markPr(store, { repo: "acme/desktop-cc-gui", number: 7, action: "human" }, NOW);
+  assert.equal(result.status, "human_review");
+  assert.equal(result.label, "人工审核");
+
+  const merged = await boardWith(makePr({ number: 7, timeline: [{ type: "merged", at: NOW, by: "maintainer" }] }));
+  assert.throws(
+    () => markPr(merged, { repo: "acme/desktop-cc-gui", number: 7, action: "human" }, NOW),
+    /finished pull requests can't be marked/,
+  );
+});

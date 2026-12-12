@@ -18,6 +18,7 @@ export const DEFAULT_DEFS_EN = {
   reviewing: { label: "Rev", tone: "cyan", owner: "me", badge: true },
   changes_requested: { label: "Chg", tone: "yellow", owner: "author", badge: true },
   needs_rereview: { label: "Re", tone: "rose", owner: "me", badge: true },
+  human_review: { label: "Sign", tone: "cyan", owner: "me", badge: true },
   approved: { label: "OK", tone: "green", owner: "merge", badge: true },
   draft: { label: "Draft", tone: "neutral", owner: "author", badge: false },
   merged: { label: "Merge", tone: "purple", owner: "done", badge: true },

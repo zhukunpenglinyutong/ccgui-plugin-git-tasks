@@ -4,7 +4,7 @@
 
 import { derive } from "./domain/derive.js";
 
-const ACTIONS = ["changes", "approve", "undo", "ignore", "unignore"];
+const ACTIONS = ["changes", "approve", "human", "undo", "ignore", "unignore"];
 /** 抽屉里这些状态的「看过了 · …」按钮是灰的：先在看板上拖回其他列。 */
 const FINISHED = new Set(["merged", "closed", "done"]);
 const REPO = /^[\w.-]+\/[\w.-]+$/;
@@ -14,6 +14,7 @@ export const MARK_PR_TOOL = {
   description:
     "Mark a pull request on the user's CC GUI Git Tasks board, the same as the user clicking the manual mark buttons in the PR's detail drawer. " +
     "changes = reviewed, changes needed (moves it to Changes requested); approve = reviewed, looks good (moves it to Approved); " +
+    "human = you finished reviewing and the user should make the final call (moves it to Human review until the user gives a verdict; new commits move it back); " +
     "undo = remove the last mark; ignore / unignore = hide the PR from the board and counts, or bring it back. " +
     "Marks stay on this computer and are not written to GitHub; the user can undo them. Returns the PR's status afterwards.",
   inputSchema: {
@@ -50,7 +51,8 @@ function apply(store, pr, action, now) {
   const rules = store.getSnapshot().cfg.rules;
   switch (action) {
     case "changes":
-    case "approve": {
+    case "approve":
+    case "human": {
       const status = derive(pr, rules).key;
       if (FINISHED.has(status)) {
         throw new Error(`${pr.key} is ${status}; finished pull requests can't be marked until the user drags them back on the board`);

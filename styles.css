@@ -177,7 +177,7 @@
 .ght-list-foot { display: flex; gap: 14px; padding: 9px 14px; color: var(--ght-fg-3); font-size: 12px; background: var(--ght-bg-sunken); border-top: 1px solid var(--ght-line); flex-wrap: wrap; }
 
 /* ---------- 看板 ---------- */
-.ght-board { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; padding: 12px; background: var(--ght-bg-sunken); }
+.ght-board { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; padding: 12px; background: var(--ght-bg-sunken); }
 .ght-bcol { display: flex; flex-direction: column; height: 560px; border-radius: 12px; background: var(--ght-bg-sub); border: 1px solid transparent; transition: background 0.12s, border-color 0.12s, opacity 0.12s; min-width: 0; }
 .ght-bcol-h { padding: 10px 12px 8px; }
 .ght-bcol-t { display: flex; align-items: center; gap: 7px; }

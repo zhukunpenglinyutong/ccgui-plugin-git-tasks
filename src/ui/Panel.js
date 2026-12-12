@@ -786,8 +786,8 @@ function Kpis({ t, c, flow, chart, defs, filter, setFilter }) {
         "span",
         null,
         t(
-          `待审查 ${c.needs_review} · 审查中 ${c.reviewing} · 待复审 ${c.needs_rereview}`,
-          `New ${c.needs_review} · Reviewing ${c.reviewing} · Recheck ${c.needs_rereview}`,
+          `待审查 ${c.needs_review} · 审查中 ${c.reviewing} · 待复审 ${c.needs_rereview} · 人工审核 ${c.human_review}`,
+          `New ${c.needs_review} · Reviewing ${c.reviewing} · Recheck ${c.needs_rereview} · Human ${c.human_review}`,
         ),
         c.overdue ? h("b", null, t(` · 超时 ${c.overdue}`, ` · ${c.overdue} overdue`)) : null,
       ),

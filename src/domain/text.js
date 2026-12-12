@@ -13,6 +13,7 @@ const MARK_EN = {
   reset: "Withdrew the previous verdict",
   fixed: "Author fixed it (confirmed)",
   done: "Marked done",
+  human: "Handed to human review",
 };
 
 export const prUrl = (pr) => `https://github.com/${pr.owner}/${pr.repo}/pull/${pr.number}`;
@@ -228,6 +229,8 @@ export function shortWhy(pr, d, rules, now, t = zhOnly) {
       return t("已创建 worktree，等你提交审查结论", "worktree ready — submit your review verdict");
     case "needs_rereview":
       return updatesWord(pr, d.updates, false, now, t);
+    case "human_review":
+      return t(`${rel(d.since, now, t)}审完，等你拍板`, `reviewed ${rel(d.since, now, t)}, your call`);
     case "changes_requested": {
       const e = d.last.e;
       const what =
@@ -319,6 +322,21 @@ function rereviewStep(pr, d, now, t) {
   };
 }
 
+function humanStep(pr, d, now, t) {
+  const who = d.human.via === "mcp" ? t("AI（MCP 调用）", "AI (via MCP)") : t("你", "You");
+  const why = t(
+    `${who} ${fmtAbs(d.since, now, t)} 审完${shaZh(d.human.sha)}，交给你拍板：在 GitHub 提交审查，或在看板上拖到「待修复」/「已通过」。之后有新代码会回到原状态。`,
+    `${who} reviewed${shaEn(d.human.sha)} at ${fmtAbs(d.since, now, t)} and handed it to you: submit a review on GitHub, or drag it to Changes / Approved. New commits move it back.`,
+  );
+  return {
+    owner: "me",
+    head: t("轮到你", "Your turn"),
+    title: t(`决定 ${pr.author} 的 PR`, `Decide on ${pr.author}'s PR`),
+    why,
+    plain: why,
+  };
+}
+
 function changesStep(pr, d, rules, now, t) {
   const silent = now - d.since > rules.silentDays * DAY;
   const why = t(
@@ -401,6 +419,8 @@ export function nextStep(pr, d, rules, now, t = zhOnly) {
       return reviewingStep(pr, d, now, t);
     case "needs_rereview":
       return rereviewStep(pr, d, now, t);
+    case "human_review":
+      return humanStep(pr, d, now, t);
     case "changes_requested":
       return changesStep(pr, d, rules, now, t);
     case "approved":
